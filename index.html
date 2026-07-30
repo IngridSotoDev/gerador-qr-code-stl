@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Gerador de QR Code Pix</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --teal: #0f766e;
+      --teal-dark: #0b5a54;
+      --mint: #d8f3ee;
+      --ink: #12312e;
+      --paper: #fbfdfc;
+      --line: #d6e6e2;
+      --error: #b91c1c;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Roboto, -apple-system, sans-serif;
+      background: linear-gradient(180deg, var(--mint) 0%, var(--paper) 340px);
+      color: var(--ink);
+      height: 100vh;
+      padding: 32px 60px;
+    }
+
+    .wrap {
+      max-width: 460px;
+      margin: 0 auto;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--teal);
+      color: white;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 5px 12px;
+      border-radius: 20px;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      font-size: 26px;
+      margin: 14px 0 4px;
+      letter-spacing: -0.01em;
+    }
+
+    .sub {
+      color: #4b6a65;
+      font-size: 14px;
+      margin: 0 0 24px;
+      line-height: 1.5;
+    }
+
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 1px 3px rgba(15, 118, 110, 0.06);
+    }
+
+    label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--teal-dark);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin: 16px 0 6px;
+    }
+
+    label:first-of-type {
+      margin-top: 0;
+    }
+
+    .req::after {
+      content: " *";
+      color: var(--teal);
+    }
+
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid var(--line);
+      border-radius: 10px;
+      font-size: 15px;
+      background: white;
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input:focus {
+      border-color: var(--teal);
+    }
+
+    .row2 {
+      display: flex;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .row2>div {
+      flex: 1;
+    }
+
+    .hint {
+      font-size: 11.5px;
+      color: #6c8a85;
+      margin-top: 4px;
+    }
+
+    button.primary {
+      width: 100%;
+      margin-top: 22px;
+      background: var(--teal);
+      color: white;
+      border: none;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: 700;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    button.primary:hover {
+      background: var(--teal-dark);
+    }
+
+    .error-box {
+      display: none;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: var(--error);
+      font-size: 13px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-top: 16px;
+    }
+
+    .result {
+      display: none;
+      margin-top: 22px;
+      text-align: center;
+      border-top: 1px dashed var(--line);
+      padding-top: 22px;
+    }
+
+    #qrcode {
+      display: inline-block;
+      padding: 14px;
+      background: white;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+    }
+
+    #qrcode img {
+      display: block;
+    }
+
+    .code-box {
+      margin-top: 16px;
+      text-align: left;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 74px;
+      resize: none;
+      font-family: monospace;
+      font-size: 11px;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1.5px solid var(--line);
+      color: #3a5651;
+      background: #f5faf9;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    button.secondary {
+      flex: 1;
+      background: white;
+      border: 1.5px solid var(--teal);
+      color: var(--teal-dark);
+      padding: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    button.secondary:hover {
+      background: var(--mint);
+    }
+
+    .copied {
+      color: var(--teal-dark);
+      font-size: 12px;
+      margin-top: 6px;
+      display: none;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 11.5px;
+      color: #8fa9a4;
+      margin-top: 20px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <span class="badge">Pix &middot; BR Code</span>
+    <h1>Gerador de QR Code Pix</h1>
+    <p class="sub">Preencha os dados abaixo para gerar um QR Code de cobrança Pix, no padrão oficial do Banco Central
+      (EMV). Tudo é calculado aqui no seu navegador — nenhum dado é enviado a servidores externos.</p>
+
+    <div class="card">
+      <label class="req">Chave Pix</label>
+      <input id="chave" type="text" placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória">
+      <div class="hint">Ex: 12345678900, email@exemplo.com, +5511999999999</div>
+
+      <label class="req">Nome do recebedor</label>
+      <input id="nome" type="text" maxlength="25" placeholder="Nome que aparece para quem paga">
+
+      <label class="req">Cidade do recebedor</label>
+      <input id="cidade" type="text" maxlength="15" placeholder="Ex: SAO PAULO">
+
+      <div class="row2">
+        <div>
+          <label>Valor (R$)</label>
+          <input id="valor" type="number" step="0.01" min="0" placeholder="Opcional">
+        </div>
+        <div>
+          <label>Identificador</label>
+          <input id="txid" type="text" maxlength="25" placeholder="Opcional">
+        </div>
+      </div>
+
+      <button class="primary" onclick="gerar()">Gerar QR Code</button>
+      <div class="error-box" id="errorBox"></div>
+
+      <div class="result" id="result">
+        <div id="qrcode"></div>
+        <div class="code-box">
+          <label style="margin-top:0">Código Pix (copia e cola)</label>
+          <textarea id="payloadOutput" readonly></textarea>
+          <div class="actions">
+            <button class="secondary" onclick="copiarCodigo()">Copiar código</button>
+          </div>
+          <div class="copied" id="copiedMsg">Código copiado!</div>
+
+          <label>Tamanho da placa (mm, para o SVG/STL)</label>
+          <input id="svgSize" type="number" min="10" step="1" value="80">
+          <div class="hint">O SVG tem cada módulo como um quadrado vetorial separado — ideal para gerar relevo/gravação
+            no CAD.</div>
+          <div class="actions">
+            <button class="secondary" onclick="baixarQR()">Baixar PNG</button>
+            <button class="secondary" onclick="baixarSVG()">Baixar SVG</button>
+          </div>
+
+          <label>Altura da base (mm)</label>
+          <input id="baseHeight" type="number" min="0.5" step="0.1" value="2">
+          <label>Altura do relevo (mm)</label>
+          <input id="reliefHeight" type="number" min="0.2" step="0.1" value="1.2">
+          <div class="hint">O STL já vem com a base e os módulos escuros elevados, prontos para imprimir em 3D.</div>
+          <div class="actions">
+            <button class="secondary" onclick="baixarSTL()">Baixar STL</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer>Formato BR Code (EMV) do Banco Central do Brasil.<br>Confira sempre o código gerado antes de compartilhar.
+    </footer>
+  </div>
+
+  <script>
+    let qrInstance = null;
+
+    function normalize(str) {
+      return str
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9 ]/g, '')
+        .toUpperCase()
+        .trim();
+    }
+
+    function emv(id, value) {
+      const len = String(value.length).padStart(2, '0');
+      return id + len + value;
+    }
+
+    function crc16(payload) {
+      let poly = 0x1021;
+      let result = 0xFFFF;
+      for (let i = 0; i < payload.length; i++) {
+        result ^= (payload.charCodeAt(i) << 8);
+        for (let j = 0; j < 8; j++) {
+          if ((result & 0x8000) !== 0) {
+            result = ((result << 1) ^ poly) & 0xFFFF;
+          } else {
+            result = (result << 1) & 0xFFFF;
+          }
+        }
+      }
+      return result.toString(16).toUpperCase().padStart(4, '0');
+    }
+
+    function montarPayload({ chave, nome, cidade, valor, txid }) {
+      let payload = emv('00', '01');
+
+      let merchantInfo = emv('00', 'br.gov.bcb.pix') + emv('01', chave);
+      payload += emv('26', merchantInfo);
+
+      payload += emv('52', '0000');
+      payload += emv('53', '986');
+
+      if (valor) {
+        payload += emv('54', Number(valor).toFixed(2));
+      }
+
+      payload += emv('58', 'BR');
+      payload += emv('59', nome || 'RECEBEDOR');
+      payload += emv('60', cidade || 'BRASIL');
+
+      const idTx = txid && txid.length ? txid : '***';
+      payload += emv('62', emv('05', idTx));
+
+      payload += '6304';
+      const crc = crc16(payload);
+      payload += crc;
+
+      return payload;
+    }
+
+    function showError(msg) {
+      const box = document.getElementById('errorBox');
+      box.textContent = msg;
+      box.style.display = 'block';
+    }
+
+    function gerar() {
+      const errorBox = document.getElementById('errorBox');
+      errorBox.style.display = 'none';
+
+      const chaveRaw = document.getElementById('chave').value.trim();
+      const nomeRaw = document.getElementById('nome').value.trim();
+      const cidadeRaw = document.getElementById('cidade').value.trim();
+      const valor = document.getElementById('valor').value.trim();
+      const txidRaw = document.getElementById('txid').value.trim();
+
+      if (!chaveRaw) return showError('Informe a chave Pix.');
+      if (!nomeRaw) return showError('Informe o nome do recebedor.');
+      if (!cidadeRaw) return showError('Informe a cidade do recebedor.');
+
+      const nome = normalize(nomeRaw).slice(0, 25) || 'RECEBEDOR';
+      const cidade = normalize(cidadeRaw).slice(0, 15) || 'BRASIL';
+      const txid = normalize(txidRaw).replace(/\s/g, '').slice(0, 25);
+
+      const payload = montarPayload({ chave: chaveRaw, nome, cidade, valor, txid });
+
+      document.getElementById('payloadOutput').value = payload;
+
+      const qrDiv = document.getElementById('qrcode');
+      qrDiv.innerHTML = '';
+      qrInstance = new QRCode(qrDiv, {
+        text: payload,
+        width: 240,
+        height: 240,
+        colorDark: '#0b5a54',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+
+      document.getElementById('result').style.display = 'block';
+      document.getElementById('copiedMsg').style.display = 'none';
+    }
+
+    function copiarCodigo() {
+      const ta = document.getElementById('payloadOutput');
+      ta.select();
+      document.execCommand('copy');
+      const msg = document.getElementById('copiedMsg');
+      msg.style.display = 'block';
+      setTimeout(() => msg.style.display = 'none', 1800);
+    }
+
+    function addBox(list, x0, y0, z0, x1, y1, z1) {
+      const v0 = [x0, y0, z0], v1 = [x1, y0, z0], v2 = [x1, y1, z0], v3 = [x0, y1, z0];
+      const v4 = [x0, y0, z1], v5 = [x1, y0, z1], v6 = [x1, y1, z1], v7 = [x0, y1, z1];
+      list.push([v0, v3, v2], [v0, v2, v1]); // fundo (-z)
+      list.push([v4, v5, v6], [v4, v6, v7]); // topo (+z)
+      list.push([v0, v1, v5], [v0, v5, v4]); // frente (-y)
+      list.push([v3, v7, v6], [v3, v6, v2]); // fundo (+y)
+      list.push([v0, v4, v7], [v0, v7, v3]); // esquerda (-x)
+      list.push([v1, v2, v6], [v1, v6, v5]); // direita (+x)
+    }
+
+    function faceNormal(a, b, c) {
+      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+      const w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+      const len = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) || 1;
+      return [n[0] / len, n[1] / len, n[2] / len];
+    }
+
+    function trianglesToSTL(triangles, name) {
+      const lines = [`solid ${name}`];
+      for (const tri of triangles) {
+        const n = faceNormal(tri[0], tri[1], tri[2]);
+        lines.push(` facet normal ${n[0].toFixed(6)} ${n[1].toFixed(6)} ${n[2].toFixed(6)}`);
+        lines.push('  outer loop');
+        for (const v of tri) {
+          lines.push(`   vertex ${v[0].toFixed(4)} ${v[1].toFixed(4)} ${v[2].toFixed(4)}`);
+        }
+        lines.push('  endloop', ' endfacet');
+      }
+      lines.push(`endsolid ${name}`);
+      return lines.join('\n');
+    }
+
+    function downloadBlob(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    function baixarSTL() {
+      if (!qrInstance || !qrInstance._oQRCode) return;
+
+      const model = qrInstance._oQRCode;
+      const count = model.moduleCount;
+      const margin = 4;
+      const totalModules = count + margin * 2;
+
+      const sizeMm = Number(document.getElementById('svgSize').value) || 80;
+      const baseH = Number(document.getElementById('baseHeight').value) || 2;
+      const reliefH = Number(document.getElementById('reliefHeight').value) || 1.2;
+      const unit = sizeMm / totalModules;
+
+      const triangles = [];
+
+      // placa base
+      addBox(triangles, 0, 0, 0, sizeMm, sizeMm, baseH);
+
+      // modulos escuros elevados (mescla trechos horizontais consecutivos pra gerar menos triangulos)
+      for (let row = 0; row < count; row++) {
+        let col = 0;
+        while (col < count) {
+          if (model.isDark(row, col)) {
+            const start = col;
+            while (col < count && model.isDark(row, col)) col++;
+            const x0 = (start + margin) * unit;
+            const x1 = (col + margin) * unit;
+            const y0 = (row + margin) * unit;
+            const y1 = y0 + unit;
+            addBox(triangles, x0, y0, baseH, x1, y1, baseH + reliefH);
+          } else {
+            col++;
+          }
+        }
+      }
+
+      const stl = trianglesToSTL(triangles, 'pix_qrcode');
+      downloadBlob(stl, 'qrcode-pix.stl', 'model/stl');
+    }
+
+    function baixarQR() {
+      const qrDiv = document.getElementById('qrcode');
+      const img = qrDiv.querySelector('img');
+      const canvas = qrDiv.querySelector('canvas');
+      const src = img && img.src ? img.src : (canvas ? canvas.toDataURL('image/png') : null);
+      if (!src) return;
+      const link = document.createElement('a');
+      link.href = src;
+      link.download = 'qrcode-pix.png';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    function baixarSVG() {
+      if (!qrInstance || !qrInstance._oQRCode) return;
+
+      const model = qrInstance._oQRCode;
+      const count = model.moduleCount;
+      const margin = 4; // zona de silencio padrao (4 modulos)
+      const totalModules = count + margin * 2;
+
+      const sizeMm = Number(document.getElementById('svgSize').value) || 80;
+      const unit = sizeMm / totalModules; // tamanho de 1 modulo, em mm
+
+      let rects = '';
+      for (let row = 0; row < count; row++) {
+        for (let col = 0; col < count; col++) {
+          if (model.isDark(row, col)) {
+            const x = ((col + margin) * unit).toFixed(4);
+            const y = ((row + margin) * unit).toFixed(4);
+            rects += `<rect x="${x}" y="${y}" width="${unit.toFixed(4)}" height="${unit.toFixed(4)}"/>`;
+          }
+        }
+      }
+
+      const svg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${sizeMm}mm" height="${sizeMm}mm" viewBox="0 0 ${sizeMm} ${sizeMm}">
+  <rect x="0" y="0" width="${sizeMm}" height="${sizeMm}" fill="#ffffff"/>
+  <g fill="#000000">
+${rects}
+  </g>
+</svg>`;
+
+      downloadBlob(svg, 'qrcode-pix.svg', 'image/svg+xml');
+    }
+  </script>
+</body>
+
+</html>
